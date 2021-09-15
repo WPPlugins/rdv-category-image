@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       RDV Category Image
  * Description:       RDV Category Image plugin allows you to set an image to category or taxonomy. This plugin allow you to display category image with either template tag or shortcode.
- * Version:           1.0.1
+ * Version:           1.0.2
  * Author:            RDV InfoTech
  * Author URI:        https://www.rdvinfotech.com/
  * License:           GPLv2 or later
