@@ -38,7 +38,6 @@ if ( ! class_exists( 'RDV_CT_TAX_META' ) ) {
         // Add admin menu
         public function rdv_category_image_menu_actions(){
             add_menu_page( __( 'RDV Category Image'), __( 'RDV Category Image' ), 'administrator', 'rdv-category-image', array($this, 'rdv_category_image_menu_seetings'), 'dashicons-format-image' );
-            add_submenu_page( 'rdv-category-image', __( 'Settings'), __( 'Settings' ),'administrator', 'rdv-category-image', array($this, 'rdv_category_image_menu_seetings') );
         }
         
         /*
@@ -68,7 +67,7 @@ if ( ! class_exists( 'RDV_CT_TAX_META' ) ) {
                                     settings_fields( 'rdv_plugin_settings_group' ); 
                                     do_settings_sections( 'rdv_plugin_settings_group' );
                                     $rdv_category_image_options = get_option('rdv_category_image_options');
-                                    $remove_taxonomies = ['nav_menu', 'link_category', 'post_format', 'author','wp_theme','project_tag','product_type','product_visibility','product_cat','product_tag','product_shipping_class'];
+                                    $remove_taxonomies = ['nav_menu','link_category','post_format','author','wp_theme','project_tag','product_type','product_visibility','product_cat','product_tag','product_shipping_class','wp_template_part_area','elementor_library_type','elementor_library_category'];
                                     foreach (get_taxonomies() as $tax) : if (in_array($tax, $remove_taxonomies)) continue; ?>
                                         <div class="rdv-admin-field">
                                             <input class="rdv-admin-checkbox" type="checkbox" id="slug_<?php echo esc_html( $tax ); ?>" name="rdv_category_image_options[rdv_cat_img_checked][<?php echo esc_html( $tax ); ?>]" value="<?php echo esc_html( $tax ); ?>" <?php checked(isset($rdv_category_image_options['rdv_cat_img_checked'][$tax])); ?> /> 
@@ -103,7 +102,13 @@ if ( ! class_exists( 'RDV_CT_TAX_META' ) ) {
             add_action( 'admin_enqueue_scripts', array( $this, 'load_media' ) );
             // Enable category image for selected taxonomies
             $rdv_category_image_options = get_option('rdv_category_image_options');
-            $rdv_categories	=	get_taxonomies();
+            $rdv_categories_default	=	get_taxonomies();
+            if ($rdv_category_image_options != ''){
+                $rdv_categories = $rdv_category_image_options['rdv_cat_img_checked'];
+            }
+            else {
+                $rdv_categories = [];
+            }
             foreach($rdv_categories as $category){
                 if(!empty($rdv_category_image_options)) {
                     if(array_key_exists('rdv_cat_img_checked', $rdv_category_image_options)) {
@@ -113,8 +118,8 @@ if ( ! class_exists( 'RDV_CT_TAX_META' ) ) {
                             add_action($category.'_edit_form_fields', array($this, 'update_rdv_category_image' ), 10, 2);
                             add_action('created_'.$category, array($this, 'save_rdv_category_image' ), 10, 2);
                             add_action('edited_'.$category, array($this, 'updated_rdv_category_image' ), 10, 2);
-                            add_filter('manage_edit-'.$category.'_columns', array($this, 'rdv_categories_column_image'), 10);
-                            add_filter('manage_'.$category.'_custom_column', array($this, 'rdv_categories_column_image_field'),10,3);
+                            add_filter('manage_edit-'.$category.'_columns', array($this, 'rdv_categories_column_image'), 5);
+                            add_filter('manage_'.$category.'_custom_column', array($this, 'rdv_categories_column_image_field'),5,3);
                         }
                     }
                 }
@@ -135,14 +140,14 @@ if ( ! class_exists( 'RDV_CT_TAX_META' ) ) {
         */
         public function add_rdv_category_image ( $taxonomy ) { ?>
             <div class="form-field term-group cat_rdv">
-                <label for="rdv-category-image-id" class="rdv-label"><?php _e('Category Image', 'hero-theme'); ?></label>
+                <label for="rdv-category-image-id" class="rdv-label"><?php _e('Category Image', 'rdv-category-image'); ?></label>
                 <input type="hidden" id="rdv_category_image_id" name="rdv_category_image_id" value="">
                 <div id="rdv_category_thumbnail" class="rdv-category-thumbnail">
                     <img src="<?php echo esc_url( $this->rdv_image_placeholder ); ?>" width="100px" />
                 </div>
                 <div class="cat-buttons">
-                    <input type="button" class="button button-secondary rdv_cat_tax_media_button" id="rdv_cat_tax_media_button" name="rdv_cat_tax_media_button" value="<?php _e( 'Add Image', 'hero-theme' ); ?>" />
-                    <input type="button" class="button button-secondary rdv_cat_tax_media_remove" id="rdv_cat_tax_media_remove" name="rdv_cat_tax_media_remove" value="<?php _e( 'Remove Image', 'hero-theme' ); ?>" />
+                    <input type="button" class="button button-secondary rdv_cat_tax_media_button" id="rdv_cat_tax_media_button" name="rdv_cat_tax_media_button" value="<?php _e( 'Add Image', 'rdv-category-image' ); ?>" />
+                    <input type="button" class="button button-secondary rdv_cat_tax_media_remove" id="rdv_cat_tax_media_remove" name="rdv_cat_tax_media_remove" value="<?php _e( 'Remove Image', 'rdv-category-image' ); ?>" />
                 </div>
                <script type="text/javascript">
                     // Only show the "remove image" button when needed
@@ -232,7 +237,7 @@ if ( ! class_exists( 'RDV_CT_TAX_META' ) ) {
         public function update_rdv_category_image ( $term, $taxonomy ) { ?>
             <tr class="form-field term-group-wrap cat_rdv">
                 <th scope="row">
-                    <label for="rdv-category-image-id" class="rdv-label"><?php _e( 'Edit Category Image', 'hero-theme' ); ?></label>
+                    <label for="rdv-category-image-id" class="rdv-label"><?php _e( 'Edit Category Image', 'rdv-category-image' ); ?></label>
                 </th>
                 <td>
                     <?php 
@@ -245,8 +250,8 @@ if ( ! class_exists( 'RDV_CT_TAX_META' ) ) {
                     </div>
 
                     <div class="cat-buttons">
-                        <input type="button" class="button button-secondary rdv_cat_tax_media_button" id="rdv_cat_tax_media_button" name="rdv_cat_tax_media_button" value="<?php _e( 'Add Image', 'hero-theme' ); ?>" />
-                        <input type="button" class="button button-secondary rdv_cat_tax_media_remove" id="rdv_cat_tax_media_remove" name="rdv_cat_tax_media_remove" value="<?php _e( 'Remove Image', 'hero-theme' ); ?>" />
+                        <input type="button" class="button button-secondary rdv_cat_tax_media_button" id="rdv_cat_tax_media_button" name="rdv_cat_tax_media_button" value="<?php _e( 'Add Image', 'rdv-category-image' ); ?>" />
+                        <input type="button" class="button button-secondary rdv_cat_tax_media_remove" id="rdv_cat_tax_media_remove" name="rdv_cat_tax_media_remove" value="<?php _e( 'Remove Image', 'rdv-category-image' ); ?>" />
                     </div>
 
                     <script type="text/javascript">
@@ -308,13 +313,16 @@ if ( ! class_exists( 'RDV_CT_TAX_META' ) ) {
         * @since 1.0.0
         */
         public function updated_rdv_category_image ( $term_id, $tt_id ) {
+            // Update meta from individual edit page
             if( isset( $_POST['rdv_category_image_id'] ) && '' !== $_POST['rdv_category_image_id'] ){
                 $image = $_POST['rdv_category_image_id'];
                 $image_sanitized = sanitize_text_field( $image );
                 update_term_meta ( $term_id, 'rdv_category_image_id', $image_sanitized );
-            } 
+            }
             elseif(isset( $_POST['rdv_category_image_id'] ) && '' == $_POST['rdv_category_image_id']) {
-                update_term_meta ( $term_id, 'rdv_category_image_id', '' );
+                if ( metadata_exists( 'term', $term_id, 'rdv_category_image_id' ) ) {
+                    update_term_meta ( $term_id, 'rdv_category_image_id', '' );
+                }
             }
         }
 
@@ -339,11 +347,11 @@ if ( ! class_exists( 'RDV_CT_TAX_META' ) ) {
                 $image_src = wp_get_attachment_image_src($image_id, $size = 'thumbnail', 'single-post-thumbnail');
                 $image_url = wp_get_attachment_image_url($image_id, $size = 'thumbnail', 'single-post-thumbnail');
                 ?>
-                <div class="rdv_category-image-wrapper">
+                <div class="rdv-category-image-wrapper">
                     <?php if ( $image_id ) { ?>
-                    <img src="<?php echo esc_url( $image_url ); ?>" width="50" height="50" >
+                        <img class="rdv-category-image-thumb" src="<?php echo esc_url( $image_url ); ?>" width="50" height="50" >
                     <?php } else { ?>
-                    <img src="<?php echo esc_url( $this->rdv_image_placeholder ); ?>" width="50" height="50" >
+                        <img class="rdv-category-image-placeholder" src="<?php echo esc_url( $this->rdv_image_placeholder ); ?>" width="50" height="50" >
                 </div>
                 <?php
                     }
