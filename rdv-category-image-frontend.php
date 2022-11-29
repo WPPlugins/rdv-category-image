@@ -76,7 +76,6 @@ function rdv_category_thumbnail_shortcode($atts) {
         }
         elseif (is_tax()) {
             $current_term = get_term_by('slug', get_query_var('term'), get_query_var('taxonomy'));
-            var_dump($current_term);
             $term_id = $current_term->term_id;
         }
     }
