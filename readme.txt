@@ -2,15 +2,15 @@
 Contributors: RDV InfoTech
 Tags: Category Image, category images, categories images, taxonomy image, taxonomy images, taxonomies images, category icon, categories icons, category logo, categories logos, admin, wp-admin, category image plugin, categories images plugin, category featured image, categories featured images, feature image for category, term image, tag image, term images, tag images, media category
 Requires at least: 5.0
-Tested up to: 6.1.1
-Stable tag: 1.0.6
+Tested up to: 6.2.2
+Stable tag: 1.0.7
 License: GPLv2 or later
 
-RDV Category Image Plugin allows you to set an image to category or taxonomy. 
+Add an image to a category or taxonomy. Display a category image using either a template tag or shortcode.
 
 == Description ==
 
-RDV Category Image plugin allows you to set an image to a category, tag, or any custom taxonomies. Please review the code snippets below to display a category image on the category page template or any page or post.
+RDV Category Image plugin allows you to add an image to a category, tag, or any custom taxonomies. Please review the code snippets below to display a category image on the category page template or any page or post.
 
 - Use template tag rdv_category_image_url(); with php echo function to get the category image url and then use it in an image tag.
 
@@ -46,6 +46,9 @@ RDV Category Image plugin allows you to set an image to a category, tag, or any 
 5. Click on the wp menu page named RDV Category Image and select the categories/taxonomies you want to enable category image. 
 
 == Changelog ==
+
+= 1.0.7 =
+Compatibility: Tested up to WordPress 6.2.2
 
 = 1.0.6 =
 Compatibility: Tested up to WordPress 6.1.1

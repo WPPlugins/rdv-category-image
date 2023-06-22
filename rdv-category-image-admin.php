@@ -7,6 +7,8 @@ if ( ! class_exists( 'RDV_CT_TAX_META' ) ) {
     
     class RDV_CT_TAX_META {
         
+		public $rdv_image_placeholder;
+		
         public function __construct() {
             //This action helps to load all custom categories in function init()
             add_action('init', array($this, 'init_rdv_category_image'), 99);
@@ -58,7 +60,10 @@ if ( ! class_exists( 'RDV_CT_TAX_META' ) ) {
         ?>
             <div class="rdv-admin-section">
                 <div class="rdv-admin-wrapper">
-                    <h1>RDV Category Image</h1> 
+                    <h1>RDV Category Image</h1>
+					<div class="rdv-admin-notice">
+                        <?php settings_errors(); ?>
+                    </div>
                     <div class="rdv-admin-content">
                         <h3>Select categories/taxonomies from the below list and set the category image.</h3>
                         <form method="post" action="options.php" id="rdv_category_image_options_form">
@@ -67,14 +72,14 @@ if ( ! class_exists( 'RDV_CT_TAX_META' ) ) {
                                     settings_fields( 'rdv_plugin_settings_group' ); 
                                     do_settings_sections( 'rdv_plugin_settings_group' );
                                     $rdv_category_image_options = get_option('rdv_category_image_options');
-                                    $remove_taxonomies = ['nav_menu','link_category','post_format','author','wp_theme','project_tag','product_type','product_visibility','product_cat','product_tag','product_shipping_class','wp_template_part_area','elementor_library_type','elementor_library_category'];
-                                    foreach (get_taxonomies() as $tax) : if (in_array($tax, $remove_taxonomies)) continue; ?>
+									$remove_taxonomies = ['nav_menu','link_category','post_format','author','wp_theme','product_type','product_visibility','product_cat','product_tag','product_shipping_class','wp_template_part_area','elementor_library_type','elementor_library_category','et_code_snippet_type','et_tb_item_type','layout_category','layout_tag'];
+                                    foreach (get_taxonomies($args = array(), $output = 'objects') as $tax) : if (in_array($tax->name, $remove_taxonomies)) continue; ?>
                                         <div class="rdv-admin-field">
-                                            <input class="rdv-admin-checkbox" type="checkbox" id="slug_<?php echo esc_html( $tax ); ?>" name="rdv_category_image_options[rdv_cat_img_checked][<?php echo esc_html( $tax ); ?>]" value="<?php echo esc_html( $tax ); ?>" <?php checked(isset($rdv_category_image_options['rdv_cat_img_checked'][$tax])); ?> /> 
-                                        <label class="rdv-admin-label" for="slug_<?php echo esc_html( $tax ); ?>"> <?php echo esc_html( $tax ) ;?></label>
+                                            <input class="rdv-admin-checkbox" type="checkbox" id="slug_<?php echo esc_html( $tax->name ); ?>" name="rdv_category_image_options[rdv_cat_img_checked][<?php echo esc_html( $tax->name ); ?>]" value="<?php echo esc_html( $tax->name ); ?>" <?php checked(isset($rdv_category_image_options['rdv_cat_img_checked'][$tax->name])); ?> /> 
+                                            <label class="rdv-admin-label" for="slug_<?php echo esc_html( $tax->name ); ?>"> <?php echo esc_html( $tax->label ). ' (' .esc_html( $tax->name ). ')';;?></label>
                                         </div>
                                 <?php 
-                                endforeach;
+                                	endforeach;
                                 submit_button(); 
                             ?>
                             </div>
@@ -360,6 +365,4 @@ if ( ! class_exists( 'RDV_CT_TAX_META' ) ) {
     } // RDV_CT_TAX_META end
 
     $RDV_CT_TAX_META = new RDV_CT_TAX_META();
-    //$RDV_CT_TAX_META -> init_rdv_category_image();
- 
 }  // RDV_CT_TAX_META if exist end.
