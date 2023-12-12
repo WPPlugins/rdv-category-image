@@ -1,9 +1,9 @@
 === RDV Category Image ===
 Contributors: RDV InfoTech
-Tags: Category Image, category images, categories images, taxonomy image, taxonomy images, taxonomies images, category icon, categories icons, category logo, categories logos, admin, wp-admin, category image plugin, categories images plugin, category featured image, categories featured images, feature image for category, term image, tag image, term images, tag images, media category
+Tags: Category Image, category images, categories images, taxonomy image, taxonomy images, taxonomies images, category icon, categories icons, category logo, categories logos, admin, wp-admin, category image plugin, categories images plugin, category featured image, categories featured images, feature image for category, term image, tag image, term images, tag images 
 Requires at least: 5.0
-Tested up to: 6.2.2
-Stable tag: 1.0.7
+Tested up to: 6.4.2
+Stable tag: 1.0.8
 License: GPLv2 or later
 
 Add an image to a category or taxonomy. Display a category image using either a template tag or shortcode.
@@ -14,7 +14,7 @@ RDV Category Image plugin allows you to add an image to a category, tag, or any 
 
 - Use template tag rdv_category_image_url(); with php echo function to get the category image url and then use it in an image tag.
 
-    `<?php if(function_exists('rdv_category_image_url')){ echo rdv_category_image_url();} ?>`
+    `<?php if(function_exists('rdv_category_image_url')){ echo rdv_category_image_url(); } ?>`
 
 - Use this template tag rdv_category_image(); in the category template file to display the category image directly.
 
@@ -28,8 +28,6 @@ RDV Category Image plugin allows you to add an image to a category, tag, or any 
     [rdv_category_image size="thumbnail"]
     [rdv_category_image term_id="10" size="thumbnail"]
     `
-
-
 
 == Screenshots ==
 
@@ -46,6 +44,9 @@ RDV Category Image plugin allows you to add an image to a category, tag, or any 
 5. Click on the wp menu page named RDV Category Image and select the categories/taxonomies you want to enable category image. 
 
 == Changelog ==
+
+= 1.0.8 =
+Compatibility: Tested up to WordPress 6.4.2
 
 = 1.0.7 =
 Compatibility: Tested up to WordPress 6.2.2
