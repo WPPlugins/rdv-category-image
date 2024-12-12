@@ -28,6 +28,7 @@ table.wp-list-table .column-rdv_category_image {
 .rdv-admin-label {
     font-size: 14px;
     line-height: 20px;
+    cursor: pointer;
 }
 .rdv-admin-field {
     display: flex;

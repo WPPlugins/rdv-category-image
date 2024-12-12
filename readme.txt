@@ -1,9 +1,9 @@
 === RDV Category Image ===
-Contributors: RDV InfoTech
-Tags: Category Image, category images, categories images, taxonomy image, taxonomy images, taxonomies images, category icon, categories icons, category logo, categories logos, admin, wp-admin, category image plugin, categories images plugin, category featured image, categories featured images, feature image for category, term image, tag image, term images, tag images 
+Contributors: rdvinfotech
+Tags: Category Image, category images, categories images, taxonomy image, taxonomy images
 Requires at least: 5.0
-Tested up to: 6.4.2
-Stable tag: 1.0.8
+Tested up to: 6.7.1
+Stable tag: 1.0.9
 License: GPLv2 or later
 
 Add an image to a category or taxonomy. Display a category image using either a template tag or shortcode.
@@ -41,33 +41,39 @@ RDV Category Image plugin allows you to add an image to a category, tag, or any 
 2. Search for "RDV Category Image".
 3. Click install.
 4. Click activate.
-5. Click on the wp menu page named RDV Category Image and select the categories/taxonomies you want to enable category image. 
+5. Click on the wp menu page named RDV Category Image and select the categories/taxonomies you want to enable category image.
 
 == Changelog ==
 
+= 1.0.9 =
+* Compatibility: Tested up to WordPress 6.5.2
+* Tweak: Minor adjustments to CSS and code.
+
 = 1.0.8 =
-Compatibility: Tested up to WordPress 6.4.2
+* Compatibility: Tested up to WordPress 6.4.2
 
 = 1.0.7 =
-Compatibility: Tested up to WordPress 6.2.2
+* Compatibility: Tested up to WordPress 6.2.2
+* Tweak: Added notice - Settings saved.
+* Tweak: Added categories/taxonomies labels.
 
 = 1.0.6 =
-Compatibility: Tested up to WordPress 6.1.1
+* Compatibility: Tested up to WordPress 6.1.1
 
 = 1.0.5 =
-Compatibility: Tested up to WordPress 6.1
+* Compatibility: Tested up to WordPress 6.1
 
 = 1.0.4 =
-Compatibility: Tested up to WordPress 6.0.1
+* Compatibility: Tested up to WordPress 6.0.1
 
 = 1.0.3 =
-Documentation Update
+* Documentation Update
 
 = 1.0.2 =
-Documentation Update
+* Documentation Update
 
 = 1.0.1 =
-Updated documentation
+* Updated documentation
 
 = 1.0.0 =
-The First Release
+* The First Release

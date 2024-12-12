@@ -9,10 +9,10 @@ if ( ! class_exists( 'RDV_CT_TAX_META' ) ) {
         
 		public $rdv_image_placeholder;
 		
-		public $rdv_category_image_version = '1.0.8';
+		public $rdv_category_image_version = '1.0.9';
 		
         public function __construct() {
-            //This action helps to load all custom categories in function init()
+            // This action load all custom categories in function init()
             add_action('init', array($this, 'init_rdv_category_image'), 99);
             
             $this->rdv_image_placeholder = plugin_dir_url( __FILE__ ).'images/rdv-placeholder.png';
@@ -102,11 +102,11 @@ if ( ! class_exists( 'RDV_CT_TAX_META' ) ) {
         }
 
         /*
-        * Initialize the class and start calling our hooks and filters
+        * Initialize the class and start calling hooks and filters
         * @since 1.0.0
         */
         public function init_rdv_category_image() {
-            add_action( 'admin_enqueue_scripts', array( $this, 'load_media' ) );
+            add_action( 'admin_enqueue_scripts', array( $this, 'rdv_load_media' ) );
             // Enable category image for selected taxonomies
             $rdv_category_image_options = get_option('rdv_category_image_options');
             $rdv_categories_default	= get_taxonomies();
@@ -137,7 +137,7 @@ if ( ! class_exists( 'RDV_CT_TAX_META' ) ) {
         * Load WP media script for image selection 
         * @since 1.0.0
         */
-        public function load_media() {
+        public function rdv_load_media() {
             wp_enqueue_media();
         }
 

@@ -67,7 +67,7 @@ function rdv_category_thumbnail_shortcode($atts) {
 * @since 1.0.0
 */
  function rdv_category_image($term_id = NULL, $size = 'full', $attr = NULL, $echo = TRUE) {
-     if (!$term_id) {
+    if (!$term_id) {
         if (is_category()) {
             $term_id = get_query_var('cat');
         }
@@ -102,7 +102,7 @@ function rdv_category_thumbnail_shortcode($atts) {
 * @since 1.0.0
 */
  function rdv_category_image_url($term_id = NULL, $size = 'full') {
-     if (!$term_id) {
+    if (!$term_id) {
         if (is_category()) {
             $term_id = get_query_var('cat');
         }
