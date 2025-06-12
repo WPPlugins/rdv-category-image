@@ -2,7 +2,7 @@
 /**
  * Plugin Name: RDV Category Image
  * Description: Add an image to a category or taxonomy. Display a category image using either a template tag or shortcode.
- * Version: 1.0.9
+ * Version: 1.0.10
  * Author: RDV InfoTech
  * Author URI: https://rdvinfotech.com/
  * Text Domain: rdv-category-image

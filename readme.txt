@@ -2,11 +2,11 @@
 Contributors: rdvinfotech
 Tags: Category Image, category images, categories images, taxonomy image, taxonomy images
 Requires at least: 5.0
-Tested up to: 6.7.1
-Stable tag: 1.0.9
+Tested up to: 6.8.1
+Stable tag: 1.0.10
 License: GPLv2 or later
 
-Add an image to a category or taxonomy. Display a category image using either a template tag or shortcode.
+Add an image to a category or taxonomy. Display a category image using either a template tag or a shortcode.
 
 == Description ==
 
@@ -44,6 +44,10 @@ RDV Category Image plugin allows you to add an image to a category, tag, or any 
 5. Click on the wp menu page named RDV Category Image and select the categories/taxonomies you want to enable category image.
 
 == Changelog ==
+
+= 1.0.10 =
+* Compatibility: Tested up to WordPress 6.8.1
+* Tweak: Minor adjustments to code.
 
 = 1.0.9 =
 * Compatibility: Tested up to WordPress 6.5.2

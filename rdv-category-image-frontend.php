@@ -116,7 +116,7 @@ function rdv_category_thumbnail_shortcode($atts) {
     }
     
     $image_id = get_term_meta ( $term_id, 'rdv_category_image_id', true ); 
-    $image_url = wp_get_attachment_image_url($image_id, $size, 'single-post-thumbnail');
+    $image_url = wp_get_attachment_image_url($image_id, $size, false);
     if ( !empty($image_id) ) {
         $taxonomy_image_url = $image_url;
     }
