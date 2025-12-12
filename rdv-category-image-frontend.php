@@ -7,6 +7,9 @@
 * Category Image direct print shortcode Function
 * @since 1.0.0
 */
+
+defined( 'ABSPATH' ) || exit;
+
 add_shortcode('rdv_category_image', 'rdv_category_thumbnail_shortcode');
 function rdv_category_thumbnail_shortcode($atts) {
     ob_start();
@@ -51,7 +54,7 @@ function rdv_category_thumbnail_shortcode($atts) {
         }
     }
     $image_id = get_term_meta ( $term_id, 'rdv_category_image_id', true ); 
-    if ( !empty($image_id) ) {
+    if ( !empty($image_id) && wp_attachment_is_image( $image_id ) ) {
         $taxonomy_image = wp_get_attachment_image($image_id, $size);
     }
     else {
@@ -59,7 +62,6 @@ function rdv_category_thumbnail_shortcode($atts) {
         $taxonomy_image = '';
     }
     return $taxonomy_image;
-    return ob_get_clean();
 }
 
 /*
@@ -81,7 +83,7 @@ function rdv_category_thumbnail_shortcode($atts) {
     }
     
     $image_id = get_term_meta ( $term_id, 'rdv_category_image_id', true ); 
-    if ( !empty($image_id) ) {
+    if ( !empty($image_id) && wp_attachment_is_image( $image_id ) ) {
         $taxonomy_image = wp_get_attachment_image($image_id, $size, FALSE, $attr);
     }
     else {
@@ -90,7 +92,7 @@ function rdv_category_thumbnail_shortcode($atts) {
     }
      
     if ($echo) {
-        echo wp_get_attachment_image($image_id, $size, FALSE, $attr);
+        echo wp_kses_post( $taxonomy_image );
     }
     else {
         return $taxonomy_image;
@@ -116,9 +118,9 @@ function rdv_category_thumbnail_shortcode($atts) {
     }
     
     $image_id = get_term_meta ( $term_id, 'rdv_category_image_id', true ); 
-    $image_url = wp_get_attachment_image_url($image_id, $size, false);
-    if ( !empty($image_id) ) {
-        $taxonomy_image_url = $image_url;
+    if ( !empty($image_id) && wp_attachment_is_image( $image_id ) ) {
+        $image_url = wp_get_attachment_image_url($image_id, $size, false);
+        $taxonomy_image_url = $image_url ? $image_url : '';
     }
     else {
         // If ID is not set with other parameters then to avoid Notice: Undefined variable: taxonomy_image

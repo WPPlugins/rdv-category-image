@@ -1,0 +1,167 @@
+;(function($, window){
+    'use strict';
+
+    const RDVCategoryImage = {
+        mediaFrame: null,
+        currentRow: null,
+        placeholder: null,
+
+        init() {
+            this.placeholder = $('.rdv-image-placeholder-input').attr('value');
+            this.bindUI();
+            this.setupInitialState();
+            this.bindAjaxEvents();
+        },
+
+        bindUI() {
+            $(document)
+                .on('click', '.rdv_cat_tax_media_button', (e) => this.openMediaFrame(e))
+                .on('click', '.rdv_cat_tax_media_remove', (e) => this.removeImage(e))
+                .on('change', '.select-category-thumbnail', (e) => this.updateShortcode(e))
+                .on('click', '.rdv-copy-text', (e) => this.handleCopyClick(e));
+        },
+
+        setupInitialState() {
+            $('.rdv-cat-img-row').each(function() {
+                const $row = $(this);
+                const $input = $row.find('.rdv-category-image-id');
+                const $removeButton = $row.find('.rdv_cat_tax_media_remove');
+                if (!$input.val()) {
+                    $removeButton.hide();
+                }
+            });
+        },
+
+        openMediaFrame(event) {
+            event.preventDefault();
+            const wpMedia = window.wp && window.wp.media ? window.wp.media : null;
+            if (!wpMedia) return;
+
+            this.currentRow = $(event.currentTarget).closest('.rdv-cat-img-row');
+
+            const refreshSelection = () => {
+                if (!this.mediaFrame) return;
+                const selection = this.mediaFrame.state().get('selection');
+                selection.reset();
+
+                const hiddenInput = this.currentRow.find('.rdv-category-image-id');
+                const imageId = parseInt(hiddenInput.val(), 10);
+                if (imageId > 0) {
+                    const attachment = wpMedia.attachment(imageId);
+                    if (attachment) {
+                        const addToSelection = () => selection.add(attachment);
+                        // If the attachment is already loaded, add immediately; otherwise fetch then add
+                        if (attachment.get && attachment.get('url')) {
+                            addToSelection();
+                        } else if (attachment.fetch) {
+                            attachment.fetch().done(addToSelection);
+                        } else {
+                            selection.add(attachment);
+                        }
+                    }
+                }
+            };
+
+            if (this.mediaFrame) {
+                refreshSelection();
+                this.mediaFrame.open();
+                return;
+            }
+
+            this.mediaFrame = wpMedia.frames.downloadable_file = wpMedia({
+                title: 'Choose an image',
+                button: { text: 'Set category image' },
+                multiple: false
+            });
+
+            const setCustomImage = () => {
+                const attachment = this.mediaFrame.state().get('selection').first().toJSON();
+                const thumb = attachment.sizes.thumbnail || attachment.sizes.full;
+                this.currentRow.find('.rdv-category-image-id').val(attachment.id);
+                this.currentRow.find('img').attr('src', thumb.url);
+                this.currentRow.find('.rdv_cat_tax_media_remove').show();
+            };
+
+            this.mediaFrame.on('open', refreshSelection);
+
+            this.mediaFrame.off('select');
+            this.mediaFrame.on('select', setCustomImage);
+            this.mediaFrame.open();
+        },
+
+        removeImage(event) {
+            event.preventDefault();
+            this.currentRow = $(event.currentTarget).closest('.rdv-cat-img-row');
+            this.currentRow.find('img').attr('src', this.placeholder);
+            this.currentRow.find('.rdv-category-image-id').val('');
+            this.currentRow.find('.rdv_cat_tax_media_remove').hide();
+        },
+
+        bindAjaxEvents() {
+            // Prefer ajaxSuccess over ajaxComplete; filter specifically for add-tag
+            $(document).on('ajaxSuccess', (evt, xhr, settings) => {
+                if (!settings || typeof settings.data !== 'string') return;
+                if (settings.data.indexOf('action=add-tag') === -1) return;
+
+                // Parse and check WP AJAX response
+                let ok = true;
+                try {
+                    const res = window.wpAjax ? window.wpAjax.parseAjaxResponse(xhr.responseXML, 'ajax-response') : null;
+                    ok = !!(res && !res.errors);
+                } catch (e) { ok = false; }
+                if (!ok) return;
+
+                // Clear Thumbnail fields on submit
+                const $new = $('.rdv-cat-img-new');
+                $new.find('.rdv-category-thumbnail img').attr('src', this.placeholder);
+                $new.find('.rdv-category-image-id').val('');
+                $new.find('.rdv_cat_tax_media_remove').hide();
+            });
+        },
+
+        updateShortcode(event) {
+            const selectEl = $(event.currentTarget);
+            const termId = selectEl.data('term-id');
+            const size = selectEl.val();
+            const shortcode = size ? `[rdv_category_image term_id="${termId}" size="${size}"]` : `[rdv_category_image term_id="${termId}"]`;
+            $('#category-shortcode-term_' + termId).text(shortcode);
+        },
+
+        async handleCopyClick(event) {
+            event.preventDefault();
+            const $el = $(event.currentTarget);
+            const text = ($el.data('copy') ?? $el.text()).trim();
+            const ok = await this.copyToClipboard(text);
+            if (ok) {
+                $el.addClass('copied').attr('aria-label', 'Copied');
+                setTimeout(() => $el.removeClass('copied'), 1200);
+            } else {
+                $el.attr('aria-label', 'Copy failed');
+                if (window.console) console.error('Copy failed:', text);
+            }
+        },
+
+        async copyToClipboard(text) {
+            try {
+                if (navigator.clipboard && window.isSecureContext) {
+                    await navigator.clipboard.writeText(text);
+                    return true;
+                }
+            } catch (e) {}
+
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.setAttribute('readonly', '');
+            ta.style.position = 'fixed';
+            ta.style.top = '-9999px';
+            document.body.appendChild(ta);
+            ta.select();
+            let ok = false;
+            try { ok = document.execCommand('copy'); } catch (e) {}
+            document.body.removeChild(ta);
+            return ok;
+        }
+    };
+
+    $(function(){ RDVCategoryImage.init(); });
+})(jQuery, window);
