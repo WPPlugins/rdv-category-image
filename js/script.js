@@ -18,18 +18,37 @@
                 .on('click', '.rdv_cat_tax_media_button', (e) => this.openMediaFrame(e))
                 .on('click', '.rdv_cat_tax_media_remove', (e) => this.removeImage(e))
                 .on('change', '.select-category-thumbnail', (e) => this.updateShortcode(e))
-                .on('click', '.rdv-copy-text', (e) => this.handleCopyClick(e));
+                .on('click', '.rdv-copy-text', (e) => this.handleCopyClick(e))
+                .on('keydown', '.rdv-copy-text', (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        this.handleCopyClick(e);
+                    }
+                });
         },
 
         setupInitialState() {
             $('.rdv-cat-img-row').each(function() {
                 const $row = $(this);
                 const $input = $row.find('.rdv-category-image-id');
+                const $button = $row.find('.rdv_cat_tax_media_button');
                 const $removeButton = $row.find('.rdv_cat_tax_media_remove');
-                if (!$input.val()) {
+                if ($input.val()) {
+                    RDVCategoryImage.setMediaButtonLabel($button, true);
+                    $removeButton.show();
+                } else {
+                    RDVCategoryImage.setMediaButtonLabel($button, false);
                     $removeButton.hide();
                 }
             });
+        },
+
+        setMediaButtonLabel($button, hasImage) {
+            if (!$button || !$button.length) return;
+
+            const addLabel = $button.data('label-add') || 'Add Image';
+            const changeLabel = $button.data('label-change') || 'Change Image';
+            $button.val(hasImage ? changeLabel : addLabel);
         },
 
         openMediaFrame(event) {
@@ -68,7 +87,7 @@
                 return;
             }
 
-            this.mediaFrame = wpMedia.frames.downloadable_file = wpMedia({
+            this.mediaFrame = wpMedia({
                 title: 'Choose an image',
                 button: { text: 'Set category image' },
                 multiple: false
@@ -76,9 +95,16 @@
 
             const setCustomImage = () => {
                 const attachment = this.mediaFrame.state().get('selection').first().toJSON();
-                const thumb = attachment.sizes.thumbnail || attachment.sizes.full;
+                const sizes = attachment && attachment.sizes ? attachment.sizes : {};
+                const thumbUrl = (sizes.thumbnail && sizes.thumbnail.url)
+                    || (sizes.full && sizes.full.url)
+                    || attachment.url
+                    || '';
                 this.currentRow.find('.rdv-category-image-id').val(attachment.id);
-                this.currentRow.find('img').attr('src', thumb.url);
+                if (thumbUrl) {
+                    this.currentRow.find('img').attr('src', thumbUrl);
+                }
+                this.setMediaButtonLabel(this.currentRow.find('.rdv_cat_tax_media_button'), true);
                 this.currentRow.find('.rdv_cat_tax_media_remove').show();
             };
 
@@ -94,6 +120,7 @@
             this.currentRow = $(event.currentTarget).closest('.rdv-cat-img-row');
             this.currentRow.find('img').attr('src', this.placeholder);
             this.currentRow.find('.rdv-category-image-id').val('');
+            this.setMediaButtonLabel(this.currentRow.find('.rdv_cat_tax_media_button'), false);
             this.currentRow.find('.rdv_cat_tax_media_remove').hide();
         },
 
@@ -116,6 +143,7 @@
                 $new.find('.rdv-category-thumbnail img').attr('src', this.placeholder);
                 $new.find('.rdv-category-image-id').val('');
                 $new.find('.rdv_cat_tax_media_remove').hide();
+                this.setMediaButtonLabel($new.find('.rdv_cat_tax_media_button'), false);
             });
         },
 

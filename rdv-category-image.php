@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: RDV Category Image
- * Description: Add an image to a category or taxonomy. Display a category image using either a template tag or shortcode.
- * Version: 1.1.0
+ * Description: Add an image to a category or taxonomy. Display a category image using either a template tag or a shortcode.
+ * Version: 1.1.1
  * Author: RDV InfoTech
  * Author URI: https://rdvinfotech.com/
  * Text Domain: rdv-category-image
@@ -12,13 +12,13 @@
  */
 
 /*
-* Load template files
+* Load plugin files
 * @since 1.0.0
 */
 
 // Ensure WordPress is loaded
 if ( ! defined( 'ABSPATH' ) ) {
-    exit;
+    return;
 }
 
 /**
@@ -26,7 +26,15 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @since 1.1.0
  */
 function rdv_category_image_init() {
-    require_once plugin_dir_path( __FILE__ ) . 'rdv-category-image-admin.php';
-    require_once plugin_dir_path( __FILE__ ) . 'rdv-category-image-frontend.php';
+    $admin_file    = plugin_dir_path( __FILE__ ) . 'rdv-category-image-admin.php';
+    $frontend_file = plugin_dir_path( __FILE__ ) . 'rdv-category-image-frontend.php';
+
+    if ( file_exists( $admin_file ) ) {
+        require_once $admin_file;
+    }
+
+    if ( file_exists( $frontend_file ) ) {
+        require_once $frontend_file;
+    }
 }
 add_action( 'plugins_loaded', 'rdv_category_image_init', 10 );

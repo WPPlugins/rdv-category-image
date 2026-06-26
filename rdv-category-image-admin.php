@@ -3,7 +3,9 @@
  * RDV Category Image: Admin page
  **/
 
-defined( 'ABSPATH' ) || exit;
+if ( ! defined( 'ABSPATH' ) ) {
+    return;
+}
 
 if ( ! class_exists( 'RDVCategoryImage' ) ) {
     
@@ -12,7 +14,7 @@ if ( ! class_exists( 'RDVCategoryImage' ) ) {
         private static $instance = null;
         
         public $rdv_image_placeholder;
-        public $rdv_category_image_version = '1.1.0';
+        public $rdv_category_image_version = '1.1.1';
         
         /**
          * Get singleton instance
@@ -26,8 +28,10 @@ if ( ! class_exists( 'RDVCategoryImage' ) ) {
         }
 		
         public function __construct() {
-            // This action load all custom categories in function init()
+            // Load selected taxonomies and attach hooks during init.
             add_action('init', array($this, 'init_rdv_category_image'), 99);
+            add_action( 'current_screen', array( $this, 'register_column_filters_conditionally' ) );
+            add_action( 'admin_init', array( $this, 'register_column_filters_for_ajax' ) );
             
             $this->rdv_image_placeholder = $this->get_placeholder_image_url();
             
@@ -37,7 +41,7 @@ if ( ! class_exists( 'RDVCategoryImage' ) ) {
             // Settings page link in plugins list
             add_filter('plugin_action_links_rdv-category-image/rdv-category-image.php', array($this, 'rdv_category_image_plugin_page_link'));
             
-            // Load admin css/scripts
+            // Load admin CSS/JS assets.
             add_action('admin_enqueue_scripts', array($this, 'rdv_load_admin_styles_scripts') );
         }
         
@@ -48,12 +52,97 @@ if ( ! class_exists( 'RDVCategoryImage' ) ) {
         private function get_placeholder_image_url() {
             return plugin_dir_url( __FILE__ ) . 'images/rdv-placeholder.png';
         }
+
+        /*
+        * Get registered image size dimensions
+        * @since 1.1.1
+        */
+        private function get_registered_image_size_dimensions( $size ) {
+            global $_wp_additional_image_sizes;
+
+            if ( 'full' === $size ) {
+                return array( 0, 0 );
+            }
+
+            $width  = 0;
+            $height = 0;
+
+            if ( isset( $_wp_additional_image_sizes[ $size ] ) ) {
+                $width  = isset( $_wp_additional_image_sizes[ $size ]['width'] ) ? absint( $_wp_additional_image_sizes[ $size ]['width'] ) : 0;
+                $height = isset( $_wp_additional_image_sizes[ $size ]['height'] ) ? absint( $_wp_additional_image_sizes[ $size ]['height'] ) : 0;
+            } else {
+                $width  = absint( get_option( "{$size}_size_w", 0 ) );
+                $height = absint( get_option( "{$size}_size_h", 0 ) );
+            }
+
+            return array( $width, $height );
+        }
+
+        /*
+        * Format width/height for size labels
+        * @since 1.1.1
+        */
+        private function format_image_size_dimensions( $width, $height ) {
+            $width  = absint( $width );
+            $height = absint( $height );
+
+            if ( $width > 0 && $height > 0 ) {
+                return sprintf( ' (%1$d x %2$d)', $width, $height );
+            }
+
+            if ( $width > 0 ) {
+                return sprintf( ' (%dw)', $width );
+            }
+
+            if ( $height > 0 ) {
+                return sprintf( ' (%dh)', $height );
+            }
+
+            return '';
+        }
+
+        /*
+        * Build image size option label with dimensions
+        * @since 1.1.1
+        */
+        private function get_image_size_option_label( $size, $image_meta ) {
+            $label  = ucwords( str_replace( array( '-', '_' ), ' ', $size ) );
+            $width  = 0;
+            $height = 0;
+
+            if ( 'full' === $size && is_array( $image_meta ) ) {
+                $width  = isset( $image_meta['width'] ) ? absint( $image_meta['width'] ) : 0;
+                $height = isset( $image_meta['height'] ) ? absint( $image_meta['height'] ) : 0;
+            } elseif ( is_array( $image_meta ) && ! empty( $image_meta['sizes'][ $size ] ) && is_array( $image_meta['sizes'][ $size ] ) ) {
+                $width  = isset( $image_meta['sizes'][ $size ]['width'] ) ? absint( $image_meta['sizes'][ $size ]['width'] ) : 0;
+                $height = isset( $image_meta['sizes'][ $size ]['height'] ) ? absint( $image_meta['sizes'][ $size ]['height'] ) : 0;
+            } else {
+                list( $width, $height ) = $this->get_registered_image_size_dimensions( $size );
+            }
+
+            return $label . $this->format_image_size_dimensions( $width, $height );
+        }
         
         /*
-        * Load admin css/scripts
+        * Load admin CSS/JS assets
         * @since 1.0.0
         */
-        public function rdv_load_admin_styles_scripts() {
+        public function rdv_load_admin_styles_scripts( $hook ) {
+            $is_plugin_page   = ( strpos( (string) $hook, 'rdv-category-image' ) !== false );
+            $is_taxonomy_page = in_array( $hook, array( 'edit-tags.php', 'term.php' ), true );
+
+            if ( ! $is_plugin_page && ! $is_taxonomy_page ) {
+                return;
+            }
+
+            if ( $is_taxonomy_page ) {
+                $screen = get_current_screen();
+                $taxonomy = ( $screen && isset( $screen->taxonomy ) ) ? sanitize_key( $screen->taxonomy ) : '';
+                if ( ! in_array( $taxonomy, $this->get_enabled_taxonomies(), true ) ) {
+                    return;
+                }
+            }
+
             wp_enqueue_style( 'rdv-category-image-admin-style', plugin_dir_url( __FILE__ ) . 'css/style.css', false, $this->rdv_category_image_version );
             wp_enqueue_script( 'rdv-category-image-admin-script', plugin_dir_url( __FILE__ )  . 'js/script.js', array(), $this->rdv_category_image_version, true );
         }
@@ -67,7 +156,7 @@ if ( ! class_exists( 'RDVCategoryImage' ) ) {
             add_menu_page( 
                 __( 'RDV Category Image', 'rdv-category-image' ),
                 __( 'RDV Category Image', 'rdv-category-image' ),
-                'administrator', 
+                'manage_options', 
                 'rdv-category-image', 
                 array($this, 'rdv_category_image_menu_seetings'), 
                 'dashicons-format-image' 
@@ -79,13 +168,13 @@ if ( ! class_exists( 'RDVCategoryImage' ) ) {
         * @since 1.0.0
         */
         public function rdv_category_image_plugin_page_link($links) {
-            $settings_link = '<a href="admin.php?page=rdv-category-image">Settings</a>';
+            $settings_link = '<a href="' . esc_url( admin_url( 'admin.php?page=rdv-category-image' ) ) . '">' . esc_html__( 'Settings', 'rdv-category-image' ) . '</a>';
             array_push($links, $settings_link);
             return $links;
         }
         
         /*
-        * Save settings to displaty category image field on taxonomies
+        * Render plugin settings page for taxonomy selection
         * @since 1.0.0
         */
         public function rdv_category_image_menu_seetings() {
@@ -94,18 +183,16 @@ if ( ! class_exists( 'RDVCategoryImage' ) ) {
                 <div class="rdv-admin-wrapper">
                     <h1>RDV Category Image</h1>
 					<div class="rdv-admin-notice">
-                        <?php settings_errors(); ?>
+                        <?php settings_errors( 'rdv_category_image_options' ); ?>
                     </div>
                     <div class="rdv-admin-content">
-                        <h3>Select categories/taxonomies from the below list and set the category image.</h3>
+                        <h3><?php esc_html_e( 'Select categories/taxonomies from the below list and set the category image.', 'rdv-category-image' ); ?></h3>
                         <form method="post" action="options.php" id="rdv_category_image_options_form">
                             <?php 
                                 // Capability check for safety
                                 if ( ! current_user_can( 'manage_options' ) ) {
                                     wp_die( esc_html__( 'Unauthorized', 'rdv-category-image' ) );
                                 }
-                                // Nonce for settings save
-                                wp_nonce_field( 'rdv_category_image_settings', 'rdv_category_image_settings_nonce' );
                             ?>
                             <div class="rdv-admin-fields-row">
                                 <?php 
@@ -131,7 +218,7 @@ if ( ! class_exists( 'RDVCategoryImage' ) ) {
         }
         
         /*
-        * Register settings in optipns table
+        * Register plugin settings in options table
         * @since 1.0.0
         */        
         public function register_rdv_category_image_plugin_settings(){
@@ -161,8 +248,29 @@ if ( ! class_exists( 'RDVCategoryImage' ) ) {
                 // Sanitize each taxonomy name
                 $sanitized['rdv_cat_img_checked'] = array_map( 'sanitize_key', $input['rdv_cat_img_checked'] );
             }
+
+            add_settings_error(
+                'rdv_category_image_options',
+                'rdv_category_image_saved',
+                esc_html__( 'Settings saved successfully.', 'rdv-category-image' ),
+                'updated'
+            );
             
             return $sanitized;
+        }
+
+        /*
+        * Get enabled taxonomies from plugin settings
+        * @since 1.1.1
+        */
+        private function get_enabled_taxonomies() {
+            $rdv_category_image_options = (array) get_option( 'rdv_category_image_options', array() );
+
+            if ( ! empty( $rdv_category_image_options['rdv_cat_img_checked'] ) && is_array( $rdv_category_image_options['rdv_cat_img_checked'] ) ) {
+                return array_keys( $rdv_category_image_options['rdv_cat_img_checked'] );
+            }
+
+            return array();
         }
 
         /*
@@ -172,37 +280,109 @@ if ( ! class_exists( 'RDVCategoryImage' ) ) {
         public function init_rdv_category_image() {
             add_action( 'admin_enqueue_scripts', array( $this, 'rdv_load_media' ) );
 
-            // Ensure $rdv_category_image_options is always an array to prevent undefined index warnings
-            $rdv_category_image_options = (array) get_option( 'rdv_category_image_options', array() );
-
-            $rdv_categories = array();
-            if ( ! empty( $rdv_category_image_options['rdv_cat_img_checked'] ) && is_array( $rdv_category_image_options['rdv_cat_img_checked'] ) ) {
-                // stored as associative array
-                $rdv_categories = array_keys( $rdv_category_image_options['rdv_cat_img_checked'] );
-            }
+            $rdv_categories = $this->get_enabled_taxonomies();
 
             foreach( $rdv_categories as $category ) {
-                if( !empty( $rdv_category_image_options ) ) {
-                    if( array_key_exists( 'rdv_cat_img_checked', $rdv_category_image_options ) ) {
-                        $rdv_category_image_options_arr = $rdv_category_image_options['rdv_cat_img_checked'];
-                        if( array_key_exists( $category, $rdv_category_image_options_arr ) ){
-                            add_action( $category . '_add_form_fields', array( $this, 'add_rdv_category_image' ), 10, 2 );
-                            add_action( $category . '_edit_form_fields', array( $this, 'update_rdv_category_image' ), 10, 2 );
-                            add_action( 'created_' . $category, array( $this, 'save_rdv_category_image' ), 10, 2 );
-                            add_action( 'edited_' . $category, array( $this, 'updated_rdv_category_image' ), 10, 2 );
-                            add_filter( 'manage_edit-' . $category.'_columns', array( $this, 'rdv_categories_column_image'), 5 );
-                            add_filter( 'manage_' . $category.'_custom_column', array( $this, 'rdv_categories_column_image_field' ), 5, 3 );
-                        }
-                    }
-                }
+                add_action( $category . '_add_form_fields', array( $this, 'add_rdv_category_image' ), 10, 2 );
+                add_action( $category . '_edit_form_fields', array( $this, 'update_rdv_category_image' ), 10, 2 );
+                add_action( 'created_' . $category, array( $this, 'save_rdv_category_image' ), 10, 2 );
+                add_action( 'edited_' . $category, array( $this, 'updated_rdv_category_image' ), 10, 2 );
             }
+        }
+
+        /*
+        * Register taxonomy column filters only on relevant admin screens
+        * @since 1.1.1
+        */
+        public function register_column_filters_conditionally( $screen ) {
+            if ( ! is_object( $screen ) || ! isset( $screen->base ) ) {
+                return;
+            }
+
+            if ( 'edit-tags' !== $screen->base ) {
+                return;
+            }
+
+            $taxonomy = isset( $screen->taxonomy ) ? sanitize_key( $screen->taxonomy ) : '';
+            if ( '' === $taxonomy ) {
+                return;
+            }
+
+            if ( ! in_array( $taxonomy, $this->get_enabled_taxonomies(), true ) ) {
+                return;
+            }
+
+            $this->register_taxonomy_column_filters( $taxonomy );
+        }
+
+        /*
+        * Register taxonomy column filters for Quick Edit AJAX updates
+        * @since 1.1.1
+        */
+        public function register_column_filters_for_ajax() {
+            if ( ! wp_doing_ajax() ) {
+                return;
+            }
+
+            $action = isset( $_REQUEST['action'] ) ? sanitize_key( wp_unslash( $_REQUEST['action'] ) ) : '';
+            if ( 'inline-save-tax' !== $action && 'add-tag' !== $action ) {
+                return;
+            }
+
+            // Validate core nonces used by taxonomy quick edit and add term AJAX actions.
+            $is_inline_save_tax = ( 'inline-save-tax' === $action && false !== check_ajax_referer( 'taxinlineeditnonce', '_inline_edit', false ) );
+            $is_add_tag         = ( 'add-tag' === $action && false !== check_ajax_referer( 'add-tag', '_wpnonce_add-tag', false ) );
+
+            if ( ! $is_inline_save_tax && ! $is_add_tag ) {
+                return;
+            }
+
+            $taxonomy = isset( $_REQUEST['taxonomy'] ) ? sanitize_key( wp_unslash( $_REQUEST['taxonomy'] ) ) : '';
+            if ( '' === $taxonomy ) {
+                return;
+            }
+
+            if ( ! in_array( $taxonomy, $this->get_enabled_taxonomies(), true ) ) {
+                return;
+            }
+
+            $this->register_taxonomy_column_filters( $taxonomy );
+        }
+
+        /*
+        * Attach taxonomy list column filters
+        * @since 1.1.1
+        */
+        private function register_taxonomy_column_filters( $taxonomy ) {
+            $taxonomy = sanitize_key( $taxonomy );
+            if ( '' === $taxonomy ) {
+                return;
+            }
+
+            add_filter( 'manage_edit-' . $taxonomy . '_columns', array( $this, 'rdv_categories_column_image' ), 5 );
+            add_filter( 'manage_' . $taxonomy . '_custom_column', array( $this, 'rdv_categories_column_image_field' ), 5, 3 );
         }
 
         /*
         * Load WP media script for image selection 
         * @since 1.0.0
         */
-        public function rdv_load_media() {
+        public function rdv_load_media( $hook ) {
+            $is_plugin_page   = ( strpos( (string) $hook, 'rdv-category-image' ) !== false );
+            $is_taxonomy_page = in_array( $hook, array( 'edit-tags.php', 'term.php' ), true );
+
+            if ( ! $is_plugin_page && ! $is_taxonomy_page ) {
+                return;
+            }
+
+            if ( $is_taxonomy_page ) {
+                $screen = get_current_screen();
+                $taxonomy = ( $screen && isset( $screen->taxonomy ) ) ? sanitize_key( $screen->taxonomy ) : '';
+                if ( ! in_array( $taxonomy, $this->get_enabled_taxonomies(), true ) ) {
+                    return;
+                }
+            }
+
             wp_enqueue_media();
         }
 
@@ -216,12 +396,12 @@ if ( ! class_exists( 'RDVCategoryImage' ) ) {
                 <?php wp_nonce_field( 'rdv_cat_image_action', 'rdv_cat_image_nonce' ); ?>
                 <input type="hidden" class="rdv-category-image-id" name="rdv_category_image_id" value="">
                 <div id="rdv_category_thumbnail_new" class="rdv-category-thumbnail">
-                    <img src="<?php echo esc_url( $this->rdv_image_placeholder ); ?>" width="100px" />
+                    <img src="<?php echo esc_url( $this->rdv_image_placeholder ); ?>" width="100" />
                     <input class="rdv-image-placeholder-input" type="hidden" value="<?php echo esc_url( $this->rdv_image_placeholder ); ?>">
                 </div>
                 <div class="rdv-ci-buttons">
-                    <input type="button" class="button button-secondary rdv_cat_tax_media_button" id="rdv_cat_tax_media_button" name="rdv_cat_tax_media_button" value="<?php esc_attr_e( 'Add Image', 'rdv-category-image' ); ?>" />
-                    <input type="button" class="button button-secondary rdv_cat_tax_media_remove" id="rdv_cat_tax_media_remove" name="rdv_cat_tax_media_remove" value="<?php esc_attr_e( 'Remove Image', 'rdv-category-image' ); ?>" />
+                    <input type="button" class="button button-secondary rdv_cat_tax_media_button" value="<?php esc_attr_e( 'Add Image', 'rdv-category-image' ); ?>" data-label-add="<?php esc_attr_e( 'Add Image', 'rdv-category-image' ); ?>" data-label-change="<?php esc_attr_e( 'Change Image', 'rdv-category-image' ); ?>" />
+                    <input type="button" class="button button-secondary rdv_cat_tax_media_remove" value="<?php esc_attr_e( 'Remove Image', 'rdv-category-image' ); ?>" />
                 </div>
             </div>
         <?php
@@ -241,11 +421,10 @@ if ( ! class_exists( 'RDVCategoryImage' ) ) {
             if ( ! wp_verify_nonce( $nonce, 'rdv_cat_image_action' ) ) {
                 return;
             }
-            if ( isset( $_POST['rdv_category_image_id'] ) ){
-                $image_id = intval( $_POST['rdv_category_image_id'] );
-                if ( $image_id > 0 ) {
-                    add_term_meta( $term_id, 'rdv_category_image_id', $image_id, true );
-                }
+            $raw_image_id = isset( $_POST['rdv_category_image_id'] ) ? sanitize_text_field( wp_unslash( $_POST['rdv_category_image_id'] ) ) : '';
+            $image_id     = absint( $raw_image_id );
+            if ( $image_id > 0 ) {
+                add_term_meta( $term_id, 'rdv_category_image_id', $image_id, true );
             }
         }
 
@@ -264,7 +443,15 @@ if ( ! class_exists( 'RDVCategoryImage' ) ) {
                     <?php 
                     $image_id = get_term_meta ( $term -> term_id, 'rdv_category_image_id', true ); 
                     $size = 'thumbnail';
-                    $image_src = wp_get_attachment_image_src( $image_id, $size );   
+                    $image_src = wp_get_attachment_image_src( $image_id, $size );
+                    $image_meta = wp_get_attachment_metadata( $image_id );
+                    $available_sizes = array( 'full' );
+
+                    if ( is_array( $image_meta ) && ! empty( $image_meta['sizes'] ) && is_array( $image_meta['sizes'] ) ) {
+                        $available_sizes = array_merge( $available_sizes, array_keys( $image_meta['sizes'] ) );
+                    }
+
+                    $available_sizes = array_values( array_unique( array_map( 'sanitize_key', $available_sizes ) ) );
                     ?>
                     <?php wp_nonce_field( 'rdv_cat_image_action', 'rdv_cat_image_nonce' ); ?>
                     <input type="hidden" class="rdv-category-image-id" name="rdv_category_image_id" value="<?php echo esc_attr( $image_id ); ?>">
@@ -274,8 +461,8 @@ if ( ! class_exists( 'RDVCategoryImage' ) ) {
                     </div>
 
                     <div class="rdv-ci-buttons">
-                        <input type="button" class="button button-secondary rdv_cat_tax_media_button" id="rdv_cat_tax_media_button" name="rdv_cat_tax_media_button" value="<?php esc_attr_e( 'Add Image', 'rdv-category-image' ); ?>" />
-                        <input type="button" class="button button-secondary rdv_cat_tax_media_remove" id="rdv_cat_tax_media_remove" name="rdv_cat_tax_media_remove" value="<?php esc_attr_e( 'Remove Image', 'rdv-category-image' ); ?>" />
+                        <input type="button" class="button button-secondary rdv_cat_tax_media_button" value="<?php esc_attr_e( 'Change Image', 'rdv-category-image' ); ?>" data-label-add="<?php esc_attr_e( 'Add Image', 'rdv-category-image' ); ?>" data-label-change="<?php esc_attr_e( 'Change Image', 'rdv-category-image' ); ?>" />
+                        <input type="button" class="button button-secondary rdv_cat_tax_media_remove" value="<?php esc_attr_e( 'Remove Image', 'rdv-category-image' ); ?>" />
                     </div>
                 </td>
             </tr>
@@ -288,11 +475,10 @@ if ( ! class_exists( 'RDVCategoryImage' ) ) {
                 <th><?php esc_html_e( 'Category Image Size', 'rdv-category-image' ); ?></th>
                 <td>
                     <select class="select-category-thumbnail" data-term-id="<?php echo esc_attr( $term_id ); ?>" id="select-<?php echo esc_attr( $unique_id ); ?>" name="select_category_thumbnail">
-                        <option value="">Default - Full</option>
+                        <option value="" data-available="1"><?php echo esc_html( esc_html__( 'Default - Full', 'rdv-category-image' ) . $this->format_image_size_dimensions( isset( $image_meta['width'] ) ? absint( $image_meta['width'] ) : 0, isset( $image_meta['height'] ) ? absint( $image_meta['height'] ) : 0 ) ); ?></option>
                         <?php foreach ( $sizes as $size ) : ?>
-                            <option value="<?php echo esc_attr( $size ); ?>">
-                                <?php echo esc_html( ucfirst( $size ) ); ?>
-                            </option>
+                            <?php $is_available = in_array( $size, $available_sizes, true ); ?>
+                            <option value="<?php echo esc_attr( $size ); ?>" data-available="<?php echo $is_available ? '1' : '0'; ?>" <?php disabled( ! $is_available ); ?>><?php echo $is_available ? '' : '✕ '; ?><?php echo esc_html( $this->get_image_size_option_label( $size, $image_meta ) ); ?></option>
                         <?php endforeach; ?>
                     </select>
                 </td>
@@ -301,7 +487,7 @@ if ( ! class_exists( 'RDVCategoryImage' ) ) {
                 <th><?php esc_html_e( 'Category Image Shortcode', 'rdv-category-image' ); ?></th>
                 <td>
                     <div class="rdv-category-image-shortcode">
-                        <span class="rdv-copy-text" id="category-shortcode-<?php echo esc_attr( $unique_id ); ?>" aria-live="polite">
+                        <span class="rdv-copy-text" id="category-shortcode-<?php echo esc_attr( $unique_id ); ?>" aria-live="polite" tabindex="0" role="button">
                             [rdv_category_image term_id="<?php echo esc_attr( $term_id ); ?>"]
                         </span>
                     </div>
@@ -325,13 +511,15 @@ if ( ! class_exists( 'RDVCategoryImage' ) ) {
             if ( ! wp_verify_nonce( $nonce, 'rdv_cat_image_action' ) ) {
                 return;
             }
+            $raw_image_id = isset( $_POST['rdv_category_image_id'] ) ? sanitize_text_field( wp_unslash( $_POST['rdv_category_image_id'] ) ) : null;
+
             // Update meta from individual edit page
-            if( isset( $_POST['rdv_category_image_id'] ) && $_POST['rdv_category_image_id'] !== '' ){
-                $image_id = intval( $_POST['rdv_category_image_id'] );
+            if ( null !== $raw_image_id && '' !== $raw_image_id ) {
+                $image_id = absint( $raw_image_id );
                 if ( $image_id > 0 ) {
                     update_term_meta ( $term_id, 'rdv_category_image_id', $image_id );
                 }
-            } elseif ( isset( $_POST['rdv_category_image_id'] ) && $_POST['rdv_category_image_id'] === '' ) {
+            } elseif ( '' === $raw_image_id ) {
                 if ( metadata_exists( 'term', $term_id, 'rdv_category_image_id' ) ) {
                     update_term_meta ( $term_id, 'rdv_category_image_id', '' );
                 }
@@ -342,33 +530,33 @@ if ( ! class_exists( 'RDVCategoryImage' ) ) {
         * Add column in category page
         * @since 1.0.0
         */
-        function rdv_categories_column_image( $columns ) {
+        public function rdv_categories_column_image( $columns ) {
             $columns['rdv_category_image'] = esc_html__( 'Image', 'rdv-category-image' );
             return $columns;
         }
         
         /*
-        * Dispay images in category page
+        * Display images in category list page
         * @since 1.0.0
         */
-        function rdv_categories_column_image_field( $value, $column_name, $term_id ) {
-            if($column_name == 'rdv_category_image') {
-                ?>
-                <?php 
-                $size = 'thumbnail';
-                $image_id = get_term_meta ( $term_id, 'rdv_category_image_id', true ); 
-                $image_src = wp_get_attachment_image_src( $image_id, $size );
-                $image_url = wp_get_attachment_image_url( $image_id, $size );
-                ?>
-                <div class="rdv-category-image-wrapper">
-                    <?php if ( $image_id ) { ?>
-                        <img class="rdv-category-image-thumb" src="<?php echo esc_url( $image_url ); ?>" width="50" height="50" >
-                    <?php } else { ?>
-                        <img class="rdv-category-image-placeholder" src="<?php echo esc_url( $this->rdv_image_placeholder ); ?>" width="50" height="50" >
-                </div>
-                <?php
-                    }
+        public function rdv_categories_column_image_field( $value, $column_name, $term_id ) {
+            if ( 'rdv_category_image' === $column_name ) {
+                $size      = 'thumbnail';
+                $image_id  = absint( get_term_meta( $term_id, 'rdv_category_image_id', true ) );
+                $image_url = $image_id ? wp_get_attachment_image_url( $image_id, $size ) : '';
+
+                $html  = '<div class="rdv-category-image-wrapper">';
+                if ( $image_id && $image_url ) {
+                    $html .= '<img class="rdv-category-image-thumb" src="' . esc_url( $image_url ) . '" width="50" height="50" />';
+                } else {
+                    $html .= '<img class="rdv-category-image-placeholder" src="' . esc_url( $this->rdv_image_placeholder ) . '" width="50" height="50" />';
+                }
+                $html .= '</div>';
+
+                return $html;
             }
+
+            return $value;
         }
     } // RDVCategoryImage end
     RDVCategoryImage::get_instance();

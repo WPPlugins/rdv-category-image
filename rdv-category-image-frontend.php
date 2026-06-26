@@ -4,127 +4,115 @@
  **/
 
 /*
-* Category Image direct print shortcode Function
+* Category image shortcode
 * @since 1.0.0
 */
 
-defined( 'ABSPATH' ) || exit;
+if ( ! defined( 'ABSPATH' ) ) {
+    return;
+}
 
 add_shortcode('rdv_category_image', 'rdv_category_thumbnail_shortcode');
 function rdv_category_thumbnail_shortcode($atts) {
-    ob_start();
     $atts = shortcode_atts(
             array(
                 'term_id' => '',
                 'size' => '',
-            ), $atts, 'rdv_category_thumbnail' );
-    
-    $image_placeholder = plugin_dir_url( __FILE__ ).'images/rdv-placeholder.png';
-    
-    $category_id = $atts['term_id'];
-    $category_thumbnail = $atts['size'];
-    
-    if($category_thumbnail == '') {
+            ), $atts, 'rdv_category_image' );
+
+    $category_id = isset( $atts['term_id'] ) ? wp_unslash( $atts['term_id'] ) : '';
+    $category_thumbnail = isset( $atts['size'] ) ? sanitize_key( wp_unslash( $atts['size'] ) ) : '';
+
+    if ( '' === $category_thumbnail ) {
         $size = 'full';
+    } else {
+        $size = $category_thumbnail;
     }
-    else {
-        $size = $atts['size'];
-    }
-    
-    if(is_archive()){
+
+    if ( ! empty( $category_id ) && 'current-page' !== $category_id ) {
+        $term_id = absint( $category_id );
+    } elseif ( is_archive() ) {
         $term_object = get_queried_object();
-        $term_name = $term_object->name;
-        $get_term_id = get_queried_object_id();
-        if($category_id == 'current-page'){
-            $term_id = $term_object->term_id;
-        }
-        elseif(!empty($category_id)) {
-            $term_id = $category_id;
-        }
-        else {
-            $term_id = $term_object->term_id;
-        }
+        $term_id     = ( $term_object && isset( $term_object->term_id ) ) ? absint( $term_object->term_id ) : 0;
+    } else {
+        $term_id = 0;
     }
-    else {
-        if(!empty($category_id)) {
-            $term_id = $category_id;
-        }
-        else {
-            $term_id = '';
-        }
-    }
-    $image_id = get_term_meta ( $term_id, 'rdv_category_image_id', true ); 
-    if ( !empty($image_id) && wp_attachment_is_image( $image_id ) ) {
-        $taxonomy_image = wp_get_attachment_image($image_id, $size);
-    }
-    else {
-        // If ID is not set with other parameters then to avoid Notice: Undefined variable: taxonomy_image
+
+    $image_id = $term_id > 0 ? absint( get_term_meta( $term_id, 'rdv_category_image_id', true ) ) : 0;
+    if ( $image_id > 0 && wp_attachment_is_image( $image_id ) ) {
+        $taxonomy_image = wp_get_attachment_image( $image_id, $size );
+    } else {
+        // Keep a predictable empty return value when there is no valid image.
         $taxonomy_image = '';
     }
+
     return $taxonomy_image;
 }
 
 /*
-* Category Image direct print Function
+* Category image template tag (echo or return)
 * @since 1.0.0
 */
- function rdv_category_image($term_id = NULL, $size = 'full', $attr = NULL, $echo = TRUE) {
-    if (!$term_id) {
-        if (is_category()) {
-            $term_id = get_query_var('cat');
+if ( ! function_exists( 'rdv_category_image' ) ) {
+    function rdv_category_image($term_id = null, $size = 'full', $attr = null, $echo = true) {
+        if ( ! $term_id ) {
+            if ( is_category() ) {
+                $term_id = get_query_var('cat');
+            } elseif ( is_tag() ) {
+                $term_id = get_query_var('tag_id');
+            } elseif ( is_tax() ) {
+                $current_term = get_term_by( 'slug', get_query_var( 'term' ), get_query_var( 'taxonomy' ) );
+                if ( $current_term && ! is_wp_error( $current_term ) ) {
+                    $term_id = $current_term->term_id;
+                }
+            }
         }
-        elseif (is_tag()) {
-            $term_id = get_query_var('tag_id');
+
+        $term_id = absint( $term_id );
+        $image_id = $term_id > 0 ? absint( get_term_meta( $term_id, 'rdv_category_image_id', true ) ) : 0;
+        if ( $image_id > 0 && wp_attachment_is_image( $image_id ) ) {
+            $taxonomy_image = wp_get_attachment_image( $image_id, $size, false, $attr );
+        } else {
+            // Keep a predictable empty return value when there is no valid image.
+            $taxonomy_image = '';
         }
-        elseif (is_tax()) {
-            $current_term = get_term_by('slug', get_query_var('term'), get_query_var('taxonomy'));
-            $term_id = $current_term->term_id;
+
+        if ( $echo ) {
+            echo $taxonomy_image; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_get_attachment_image output is safe HTML
+        } else {
+            return $taxonomy_image;
         }
     }
-    
-    $image_id = get_term_meta ( $term_id, 'rdv_category_image_id', true ); 
-    if ( !empty($image_id) && wp_attachment_is_image( $image_id ) ) {
-        $taxonomy_image = wp_get_attachment_image($image_id, $size, FALSE, $attr);
-    }
-    else {
-        // If ID is not set with other parameters then to avoid Notice: Undefined variable: taxonomy_image
-        $taxonomy_image = '';
-    }
-     
-    if ($echo) {
-        echo wp_kses_post( $taxonomy_image );
-    }
-    else {
-        return $taxonomy_image;
-    }
- }
+}
 
 /*
-* Category Image URL Function
+* Category image URL helper
 * @since 1.0.0
 */
- function rdv_category_image_url($term_id = NULL, $size = 'full') {
-    if (!$term_id) {
-        if (is_category()) {
-            $term_id = get_query_var('cat');
+if ( ! function_exists( 'rdv_category_image_url' ) ) {
+    function rdv_category_image_url($term_id = null, $size = 'full') {
+        if ( ! $term_id ) {
+            if ( is_category() ) {
+                $term_id = get_query_var('cat');
+            } elseif ( is_tag() ) {
+                $term_id = get_query_var('tag_id');
+            } elseif ( is_tax() ) {
+                $current_term = get_term_by( 'slug', get_query_var( 'term' ), get_query_var( 'taxonomy' ) );
+                if ( $current_term && ! is_wp_error( $current_term ) ) {
+                    $term_id = $current_term->term_id;
+                }
+            }
         }
-        elseif (is_tag()) {
-            $term_id = get_query_var('tag_id');
+
+        $term_id = absint( $term_id );
+        $image_id = $term_id > 0 ? absint( get_term_meta( $term_id, 'rdv_category_image_id', true ) ) : 0;
+        if ( $image_id > 0 && wp_attachment_is_image( $image_id ) ) {
+            $image_url = wp_get_attachment_image_url( $image_id, $size, false );
+            $taxonomy_image_url = $image_url ? $image_url : '';
+        } else {
+            // Keep a predictable empty return value when there is no valid image.
+            $taxonomy_image_url = '';
         }
-        elseif (is_tax()) {
-            $current_term = get_term_by('slug', get_query_var('term'), get_query_var('taxonomy'));
-            $term_id = $current_term->term_id;
-        }
+        return $taxonomy_image_url; 
     }
-    
-    $image_id = get_term_meta ( $term_id, 'rdv_category_image_id', true ); 
-    if ( !empty($image_id) && wp_attachment_is_image( $image_id ) ) {
-        $image_url = wp_get_attachment_image_url($image_id, $size, false);
-        $taxonomy_image_url = $image_url ? $image_url : '';
-    }
-    else {
-        // If ID is not set with other parameters then to avoid Notice: Undefined variable: taxonomy_image
-        $taxonomy_image_url = '';
-    }
-    return $taxonomy_image_url; 
- }
+}
