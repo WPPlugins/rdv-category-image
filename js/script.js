@@ -7,10 +7,70 @@
         placeholder: null,
 
         init() {
-            this.placeholder = $('.rdv-image-placeholder-input').attr('value');
+            this.placeholder = $('.rdv-image-placeholder-input').attr('value') || '';
             this.bindUI();
+            this.bindQuickEdit();
             this.setupInitialState();
             this.bindAjaxEvents();
+        },
+
+        bindQuickEdit() {
+            const self = this;
+
+            if (typeof window.inlineEditTax !== 'undefined') {
+                const wpInlineEditTax = window.inlineEditTax.edit;
+                window.inlineEditTax.edit = function(id) {
+                    wpInlineEditTax.apply(this, arguments);
+
+                    let tagId = 0;
+                    if (typeof id === 'object') {
+                        tagId = parseInt(this.getId(id), 10);
+                    } else {
+                        tagId = parseInt(id, 10);
+                    }
+
+                    if (tagId > 0) {
+                        self.populateQuickEdit(tagId);
+                    }
+                };
+            }
+
+            $(document).on('click', '.editinline', function() {
+                const $tr = $(this).closest('tr');
+                const tagId = $tr.attr('id') ? parseInt($tr.attr('id').replace('tag-', ''), 10) : 0;
+                if (tagId > 0) {
+                    setTimeout(() => {
+                        self.populateQuickEdit(tagId);
+                    }, 50);
+                }
+            });
+        },
+
+        populateQuickEdit(tagId) {
+            const $row = $('#tag-' + tagId);
+            const $editRow = $('#edit-' + tagId);
+            if (!$editRow.length) return;
+
+            const $wrapper = $row.find('.rdv-category-image-wrapper');
+            const imageId = $wrapper.data('image-id') ? String($wrapper.data('image-id')) : '';
+            const imageUrl = $wrapper.data('image-url') ? String($wrapper.data('image-url')) : '';
+            const placeholder = $editRow.find('.rdv-image-placeholder-input').val() || this.placeholder;
+
+            const $input = $editRow.find('.rdv-category-image-id');
+            const $img = $editRow.find('.rdv-category-thumbnail img');
+            const $button = $editRow.find('.rdv_cat_tax_media_button');
+            const $removeButton = $editRow.find('.rdv_cat_tax_media_remove');
+
+            $input.val(imageId);
+            if (imageId && imageUrl) {
+                $img.attr('src', imageUrl);
+                this.setMediaButtonLabel($button, true);
+                $removeButton.show();
+            } else {
+                $img.attr('src', placeholder);
+                this.setMediaButtonLabel($button, false);
+                $removeButton.hide();
+            }
         },
 
         bindUI() {
@@ -158,7 +218,8 @@
         async handleCopyClick(event) {
             event.preventDefault();
             const $el = $(event.currentTarget);
-            const text = ($el.data('copy') ?? $el.text()).trim();
+            const copyData = $el.data('copy');
+            const text = (copyData !== undefined && copyData !== null ? copyData : $el.text()).trim();
             const ok = await this.copyToClipboard(text);
             if (ok) {
                 $el.addClass('copied').attr('aria-label', 'Copied');

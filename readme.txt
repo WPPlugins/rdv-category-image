@@ -2,8 +2,8 @@
 Contributors: rdvinfotech
 Tags: category image, taxonomy image, woocommerce category, product category image, tag image
 Requires at least: 5.0
-Tested up to: 7.0
-Stable tag: 1.1.1
+Tested up to: 7.1
+Stable tag: 1.1.2
 Requires PHP: 7.4
 License: GPLv2 or later
 
@@ -73,7 +73,8 @@ Advanced users who want more control can optionally add template tags to child t
 
 1. Settings page.
 2. Categories list and Add New Category page.
-3. Edit Category page - setting image, selecting size, and copying shortcode.
+3. Quick Edit category image directly from the taxonomy term list table.
+4. Edit Category page - setting image, selecting size, and copying shortcode.
 
 == Installation ==
 
@@ -83,6 +84,13 @@ Advanced users who want more control can optionally add template tags to child t
 4. Click activate.
 
 == Changelog ==
+
+= 1.1.2 =
+* Compatibility: Tested up to WordPress 7.1
+* New: Added Quick Edit support to set, change, or remove category and taxonomy images directly from the term list table.
+* Security: Hardened nonce validation for AJAX taxonomy inline saves (`inline-save-tax`) and term updates.
+* Tweak: Optimized admin layout styling and button spacing across category edit and Quick Edit screens.
+* Tweak: Refactored internal class naming and admin settings code for improved WordPress integration.
 
 = 1.1.1 =
 * Compatibility: Tested up to WordPress 7.0
