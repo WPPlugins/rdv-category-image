@@ -92,11 +92,11 @@ table.wp-list-table .column-rdv_category_image {
 }
 
 .rdv-copy-text:hover::before {
-    content: "Click to copy";
+    content: attr(data-tip-copy);
 }
 
 .rdv-copy-text.copied::before {
-    content: " ✓ Copied!";
+    content: "\2713  " attr(data-tip-copied);
 }
 
 .rdv-cat-img-quick-edit-fieldset .inline-edit-col {

@@ -14,7 +14,7 @@ if ( ! class_exists( 'RDV_Category_Image' ) ) {
         private static $instance = null;
         
         public $rdv_image_placeholder;
-        public $rdv_category_image_version = '1.1.2';
+        public $rdv_category_image_version = '1.1.3';
         
         /**
          * Get singleton instance
@@ -145,6 +145,18 @@ if ( ! class_exists( 'RDV_Category_Image' ) ) {
 
             wp_enqueue_style( 'rdv-category-image-admin-style', plugin_dir_url( __FILE__ ) . 'css/style.css', false, $this->rdv_category_image_version );
             wp_enqueue_script( 'rdv-category-image-admin-script', plugin_dir_url( __FILE__ ) . 'js/script.js', array( 'jquery' ), $this->rdv_category_image_version, true );
+            wp_localize_script(
+                'rdv-category-image-admin-script',
+                'rdvCategoryImageL10n',
+                array(
+                    'frameTitle'  => __( 'Choose an image', 'rdv-category-image' ),
+                    'frameButton' => __( 'Set category image', 'rdv-category-image' ),
+                    'addImage'    => __( 'Add Image', 'rdv-category-image' ),
+                    'changeImage' => __( 'Change Image', 'rdv-category-image' ),
+                    'copied'      => __( 'Copied', 'rdv-category-image' ),
+                    'copyFailed'  => __( 'Copy failed', 'rdv-category-image' ),
+                )
+            );
         }
 		
         /*
@@ -230,6 +242,7 @@ if ( ! class_exists( 'RDV_Category_Image' ) ) {
                                         </div>
                                     <?php 
                                     endforeach;
+
                                     submit_button(); 
                             ?>
                             </div>
@@ -511,7 +524,7 @@ if ( ! class_exists( 'RDV_Category_Image' ) ) {
                 <th><?php esc_html_e( 'Category Image Shortcode', 'rdv-category-image' ); ?></th>
                 <td>
                     <div class="rdv-category-image-shortcode">
-                        <span class="rdv-copy-text" id="category-shortcode-<?php echo esc_attr( $unique_id ); ?>" aria-live="polite" tabindex="0" role="button">
+                        <span class="rdv-copy-text" id="category-shortcode-<?php echo esc_attr( $unique_id ); ?>" aria-live="polite" tabindex="0" role="button" data-tip-copy="<?php esc_attr_e( 'Click to copy', 'rdv-category-image' ); ?>" data-tip-copied="<?php esc_attr_e( 'Copied!', 'rdv-category-image' ); ?>">
                             [rdv_category_image term_id="<?php echo esc_attr( $term_id ); ?>"]
                         </span>
                     </div>

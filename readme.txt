@@ -2,8 +2,8 @@
 Contributors: rdvinfotech
 Tags: category image, taxonomy image, woocommerce category, product category image, tag image
 Requires at least: 5.0
-Tested up to: 7.1
-Stable tag: 1.1.2
+Tested up to: 7.2
+Stable tag: 1.1.3
 Requires PHP: 7.4
 License: GPLv2 or later
 
@@ -28,7 +28,17 @@ The RDV Category Image plugin allows adding an image to a category, tag, or cust
     [rdv_category_image term_id="10"]
     [rdv_category_image size="thumbnail"]
     [rdv_category_image term_id="10" size="thumbnail"]
+    [rdv_category_image term_id="10" class="category-banner" alt="Featured collection" link="yes"]
+    [rdv_category_image term_id="10" link="yes" target="_blank"]
+    [rdv_category_image term_id="10" source="woocommerce"]
     `
+
+- Optional shortcode attributes:
+    - `class` adds your own CSS classes to the image.
+    - `alt` sets the image alt text (otherwise the alt text from the Media Library is used).
+    - `link="yes"` links the image to the category archive page. The link has the classes `rdv-ci-image-link` and `rdv-ci-term-{term ID}` (for example `rdv-ci-term-10`).
+    - `target="_blank"` opens the category link in a new tab (use together with `link="yes"`).
+    - `source="woocommerce"` shows the WooCommerce product category thumbnail instead of the RDV Category Image.
 
 == Frequently Asked Questions ==
 
@@ -55,6 +65,8 @@ Yes! WooCommerce product categories are fully supported:
 4. Edit any product category and upload an image.
 
 Use the shortcode displayed on the edit page to show the image anywhere in your store.
+
+To show the WooCommerce category thumbnail (the image set in WooCommerce itself) instead, add `source="woocommerce"` to the shortcode, for example `[rdv_category_image term_id="10" source="woocommerce"]`. Both images can be set on the same category and shown separately.
 
 = Will this plugin slow down my website? =
 
@@ -84,6 +96,12 @@ Advanced users who want more control can optionally add template tags to child t
 4. Click activate.
 
 == Changelog ==
+
+= 1.1.3 =
+* Compatibility: Tested up to WordPress 7.2
+* New: Shortcode attributes `class`, `alt`, `link="yes"` and `target="_blank"` to add CSS classes, set the alt text and link the image to its category page (optionally in a new tab).
+* New: Shortcode attribute `source="woocommerce"` to show the WooCommerce product category thumbnail.
+* Tweak: Media picker, copy tooltip and button text in the admin are now translatable.
 
 = 1.1.2 =
 * Compatibility: Tested up to WordPress 7.1

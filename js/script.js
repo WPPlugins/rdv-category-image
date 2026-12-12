@@ -1,6 +1,15 @@
 ;(function($, window){
     'use strict';
 
+    const l10n = Object.assign({
+        frameTitle: 'Choose an image',
+        frameButton: 'Set category image',
+        addImage: 'Add Image',
+        changeImage: 'Change Image',
+        copied: 'Copied',
+        copyFailed: 'Copy failed'
+    }, window.rdvCategoryImageL10n || {});
+
     const RDVCategoryImage = {
         mediaFrame: null,
         currentRow: null,
@@ -106,8 +115,8 @@
         setMediaButtonLabel($button, hasImage) {
             if (!$button || !$button.length) return;
 
-            const addLabel = $button.data('label-add') || 'Add Image';
-            const changeLabel = $button.data('label-change') || 'Change Image';
+            const addLabel = $button.data('label-add') || l10n.addImage;
+            const changeLabel = $button.data('label-change') || l10n.changeImage;
             $button.val(hasImage ? changeLabel : addLabel);
         },
 
@@ -148,8 +157,8 @@
             }
 
             this.mediaFrame = wpMedia({
-                title: 'Choose an image',
-                button: { text: 'Set category image' },
+                title: l10n.frameTitle,
+                button: { text: l10n.frameButton },
                 multiple: false
             });
 
@@ -222,10 +231,10 @@
             const text = (copyData !== undefined && copyData !== null ? copyData : $el.text()).trim();
             const ok = await this.copyToClipboard(text);
             if (ok) {
-                $el.addClass('copied').attr('aria-label', 'Copied');
+                $el.addClass('copied').attr('aria-label', l10n.copied);
                 setTimeout(() => $el.removeClass('copied'), 1200);
             } else {
-                $el.attr('aria-label', 'Copy failed');
+                $el.attr('aria-label', l10n.copyFailed);
                 if (window.console) console.error('Copy failed:', text);
             }
         },
